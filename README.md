@@ -103,6 +103,34 @@ Add the following to your agent of choice:
 > Replace `api.fastmail.com` in `--allow-net` with your JMAP server's hostname
 > if not using FastMail.
 
+### Servers requiring Basic authentication
+
+Some servers accept per-application credentials only over HTTP Basic. Stalwart
+is one: an app password sent as a bearer token is rejected with 401, and its API
+keys — which are bearer tokens — cannot access JMAP mail by design. Set
+`JMAP_BASIC_AUTH` instead of `JMAP_BEARER_TOKEN` for those:
+
+```json
+{
+  "mcpServers": {
+    "jmap": {
+      "type": "stdio",
+      "command": "deno",
+      "args": [
+        "run",
+        "--allow-net=mail.example.com",
+        "--allow-env=JMAP_SESSION_URL,JMAP_BASIC_AUTH,JMAP_ACCOUNT_ID,JMAP_MCP_DEBUG",
+        "jsr:@wyattjoh/jmap-mcp"
+      ],
+      "env": {
+        "JMAP_SESSION_URL": "https://mail.example.com/jmap/session",
+        "JMAP_BASIC_AUTH": "user@example.com:YOUR_APP_PASSWORD"
+      }
+    }
+  }
+}
+```
+
 ## Usage
 
 ### Environment Variables
@@ -110,8 +138,12 @@ Add the following to your agent of choice:
 | Variable            | Required | Description                                                     |
 | ------------------- | -------- | --------------------------------------------------------------- |
 | `JMAP_SESSION_URL`  | Yes      | JMAP server session URL (usually ends with `/.well-known/jmap`) |
-| `JMAP_BEARER_TOKEN` | Yes      | Bearer token for authentication                                 |
+| `JMAP_BEARER_TOKEN` | Yes\*    | Bearer token for authentication                                 |
+| `JMAP_BASIC_AUTH`   | Yes\*    | `username:password` for servers requiring HTTP Basic            |
 | `JMAP_ACCOUNT_ID`   | No       | Account ID (auto-detected if not provided)                      |
+
+\* Exactly one of `JMAP_BEARER_TOKEN` or `JMAP_BASIC_AUTH` is required. If both
+are set, `JMAP_BASIC_AUTH` wins.
 
 ### Available Tools
 
